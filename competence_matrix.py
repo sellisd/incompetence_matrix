@@ -4,6 +4,7 @@ import math
 from collections import defaultdict
 from pathlib import Path
 
+import click
 import plotly.graph_objs as go
 from git import Repo
 
@@ -59,12 +60,27 @@ def create_stacked_histogram(file_types_and_authors):
     fig.show()
 
 
-file_types_and_authors = get_file_types_and_authors(clone_repository('https://github.com/git/git'))
 
-# Print the results
-for author, file_types in file_types_and_authors.items():
-    print(f"{author}:")
-    for file_type, count in file_types.items():
-        print(f"  {file_type}: {count} lines")
+@click.command()
+@click.option('--url', default='https://github.com/git/git', help='Repository url to clone')
+@click.option('--path', type=click.Path(exists=True, file_okay=False, dir_okay=True), default=None, help='Path to repository')
+@click.option('--plot/--no-plot')
+def build(url, path):
+    if path:
+        get_file_types_and_authors(Path(path))
+    else:
+        get_file_types_and_authors(clone_repository(url))
+    file_types_and_authors = get_file_types_and_authors(clone_repository('https://github.com/git/git'))
 
-create_stacked_histogram(file_types_and_authors)
+    # Print the results
+    for author, file_types in file_types_and_authors.items():
+        print(f"{author}:")
+        for file_type, count in file_types.items():
+            print(f"  {file_type}: {count} lines")
+
+    if plot:
+        create_stacked_histogram(file_types_and_authors)
+
+
+if __name__ == '__main__':
+    build()
